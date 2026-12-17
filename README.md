@@ -166,6 +166,6 @@ No. It is an engineering aid. Check Google's current pages before you rely on a 
 
 [MIT](LICENSE). Copyright (c) 2026 Lorch Labs LLC. Android is a trademark of Google LLC; this project is not affiliated with or endorsed by Google.
 
-More free skills from Lorch Labs: [App store age verification](https://github.com/LorchZachery/app-store-age-verification) · [Backcountry trip planner (hiking time calculator)](https://github.com/LorchZachery/backcountry-trip-planner) · [App business review (legal review and launch checklist)](https://github.com/LorchZachery/app-business-review)
+More free skills from Lorch Labs: [Backcountry trip planner (hiking time calculator)](https://github.com/LorchZachery/backcountry-trip-planner) · [GPX file fixer (merge GPX files, FIT and KML to GPX)](https://github.com/LorchZachery/gpx-file-fixer) · [Printable topo map (GPX to PDF map)](https://github.com/LorchZachery/printable-topo-map) · [App store age verification (Texas SB 2420, California AB 1043)](https://github.com/LorchZachery/app-store-age-verification) · [App business review (legal review and launch checklist)](https://github.com/LorchZachery/app-business-review)
 
 <sub>Made by Lorch Labs LLC · [lorchlabs.com](https://lorchlabs.com) · [admin@lorchlabs.com](mailto:admin@lorchlabs.com)</sub>
