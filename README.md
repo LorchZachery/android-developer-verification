@@ -2,6 +2,8 @@
 
 An open-source agent skill that gets an Android app ready for **Android developer verification**, Google's requirement that apps installed on certified Android devices come from a verified developer who registered each package name and signing key. It reads your repo and your APK and AAB files to find the exact package names and **SHA-256 certificate fingerprints** you must register. It tells you whether to use the **Android Developer Console** or **Play Console** and which account type fits. It also checks where the rollout stands in your users' countries.
 
+**[Android developer verification guide and FAQ on lorchlabs.com](https://lorchlabs.com/skills/android-developer-verification)**
+
 It works in Claude Code, Claude.ai, ChatGPT, Codex, Cursor, GitHub Copilot, Gemini CLI and other agents that support [Agent Skills](https://agentskills.io). Its helper scripts are plain Python 3 with no dependencies, and they never read or print keystore passwords.
 
 > **Not legal advice, and not affiliated with Google.** Google changes these rules often. The skill cites Google's pages with dates and re-checks them on the web when it can.
