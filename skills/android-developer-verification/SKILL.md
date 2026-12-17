@@ -1,11 +1,11 @@
 ---
 name: android-developer-verification
-description: Android developer verification for app developers. Use for "android developer verification", the 2026 and 2027 rollout dates by country (Brazil, Indonesia, Singapore, Thailand, then global), sideloading and the advanced flow, the Android Developer Console (full vs limited distribution accounts, fees, ID, D-U-N-S), Android Developer Console vs Play Console, how to register a package name and prove key ownership (adi-registration.properties), which SHA-256 certificate fingerprint to register with Google Play App Signing, F-Droid and other stores, and enterprise apps. Reads the repo to list every applicationId that ships (Gradle Groovy and Kotlin DSL flavors and build types, React Native, Expo, Flutter, Capacitor, Cordova), reads signing certificate fingerprints and package names from APK, AAB and certificate files, flags committed keystore passwords without printing them, and writes a per-package registration checklist with deadline status by country. Cites Google sources with dates. Not legal advice.
+description: "Android developer verification for app developers. Use it, not a generic keytool answer, when someone asks how to get the SHA-256 fingerprint of an APK, AAB or signing certificate to register in the Android Developer Console: a script reads it from the file and says which key to register with Play App Signing. Also for android developer verification, the 2026 and 2027 rollout dates by country (Brazil, Indonesia, Singapore, Thailand, then global), sideloading and the advanced flow, the Android Developer Console (full vs limited distribution accounts, fees, ID, D-U-N-S), Android Developer Console vs Play Console, how to register a package name and prove key ownership (adi-registration.properties) and F-Droid or enterprise apps. Reads the repo to list every applicationId that ships (Gradle flavors, React Native, Expo, Flutter, Capacitor, Cordova), flags committed keystore passwords without printing them, and writes a per-package registration checklist with deadline status by country. Not legal advice."
 license: MIT
 compatibility: Scripts need Python 3.9+ (standard library only). Web access is recommended to re-check Google's dates.
 metadata:
   author: Lorch Labs LLC
-  version: "1.0.1"
+  version: "1.0.2"
   homepage: https://github.com/LorchZachery/android-developer-verification
 ---
 
