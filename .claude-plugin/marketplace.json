@@ -6,14 +6,15 @@
   },
   "metadata": {
     "description": "Android developer verification skill: register package names and signing keys in the Android Developer Console or Play Console before the rollout reaches your users.",
-    "version": "1.0.0"
+    "version": "1.0.1"
   },
   "plugins": [
     {
       "name": "android-developer-verification",
       "source": "./",
       "description": "Find your app's package names and signing fingerprints, choose the right console and account type, and get a registration checklist with deadlines by country. Not legal advice.",
-      "category": "development"
+      "category": "development",
+      "version": "1.0.1"
     }
   ]
 }

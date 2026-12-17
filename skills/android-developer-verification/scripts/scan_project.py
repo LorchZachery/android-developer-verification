@@ -1422,11 +1422,22 @@ def _scan(repo):
     gradle_files = [f for f in files if f.endswith(GRADLE_EXTS) and not os.path.basename(f).startswith("settings.")]
     logic = [f for f in gradle_files if is_build_logic(rel(repo, f))]
     gradle_files = [f for f in gradle_files if f not in logic]
-    logic_app_id = [rel(repo, f) for f in logic if re.search(r"\bapplicationId(?:Suffix)?\b", strip_comments(read(f)))]
+    # Convention plugins written as Kotlin/Java/Groovy classes (build-logic/, buildSrc/) can add flavors
+    # and suffixes too (for example nowinandroid's demo/prod flavors in NiaFlavor.kt).
+    logic_src = [f for f in files if f.endswith((".kt", ".java", ".groovy"))
+                 and any(p in BUILD_LOGIC_DIRS for p in rel(repo, f).split("/")[:-1])]
+    logic_app_id = [rel(repo, f) for f in logic + logic_src
+                    if re.search(r"\bapplicationId(?:Suffix)?\b", strip_comments(read(f)))]
     if logic_app_id:
         warnings.append("Build-logic scripts (convention plugins) set applicationId or applicationIdSuffix: %s. "
                         "They were not treated as app modules and their values are not applied to the modules "
                         "that use them; confirm package names from a built APK." % ", ".join(logic_app_id[:5]))
+    logic_flavors = [rel(repo, f) for f in logic + logic_src if rel(repo, f) not in logic_app_id
+                     and re.search(r"\b(productFlavors|flavorDimensions)\b", strip_comments(read(f)))]
+    if logic_flavors:
+        warnings.append("Build-logic code adds product flavors: %s. Flavors (and any applicationIdSuffix they "
+                        "set) defined there are not in the variant table, so there may be more package names "
+                        "than listed; read those files or confirm from a built APK." % ", ".join(logic_flavors[:5]))
     root_vars = {}
     for name in ("build.gradle", "build.gradle.kts"):
         p = os.path.join(repo, name)

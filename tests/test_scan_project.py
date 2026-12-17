@@ -654,6 +654,20 @@ class ReviewRegressions(Repo):
                        "configure(ApplicationExtension::class.java)", "the<BaseAppModuleExtension>().run"):
             self.assertEqual(sp.parse_header(header), "android", header)
 
+    def test_04b_kotlin_convention_plugin_flavors_warned(self):
+        # nowinandroid adds demo/prod flavors from build-logic/.../NiaFlavor.kt (2026-12-17 test round)
+        self.write("app/build.gradle.kts", """
+            plugins { alias(libs.plugins.nia.android.application.flavors) }
+            android { defaultConfig { applicationId = "com.nia" } }
+        """)
+        self.write("build-logic/convention/src/main/kotlin/NiaFlavor.kt", """
+            fun configureFlavors(e: CommonExtension<*, *, *, *, *, *>) {
+                e.apply { flavorDimensions += "contentType"; productFlavors { create("demo") { } } }
+            }
+        """)
+        r = self.scan()
+        self.assertTrue(any("NiaFlavor.kt" in w and "product flavors" in w for w in r["warnings"]))
+
     def test_05_dynamic_application_id_marks_unresolved(self):
         for body in ('androidComponents { onVariants { variant -> variant.applicationId.set("com.x.dyn") } }',
                      'applicationVariants.all { variant -> variant.mergedFlavor.applicationId = "com.x.dyn" }',

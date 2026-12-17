@@ -230,7 +230,9 @@ def key_entries(pkg, certs, play_keys, distribution):
                 e.update(role="release signing key (from the APK)", register="yes",
                          why="Devices see this certificate for this build.")
             keys.append(e)
-    for fp in play_keys:
+    for scope, fp in play_keys:
+        if scope and scope != pkg:
+            continue
         keys.append({"sha256": fp, "sha256_hex": fp.replace(":", "").lower(), "from": "--play-key",
                      "role": "Play app signing key (from Play Console)",
                      "register": "Play registers it automatically; confirm in Play Console",
@@ -298,6 +300,10 @@ def account_advice(distribution, developer, devices, channels):
     if developer == "hobbyist" and not full_needed:
         advice = dict(options["hobbyist"])
         advice["notes"] = []
+        if not small_private:
+            advice["notes"].append("This assumes the app goes only to people you invite (50 devices at most). If "
+                                   "anyone can download it (a website, GitHub releases, F-Droid, another store), you "
+                                   "need Full distribution, individual ($25) instead. Pass --devices N to confirm.")
         return advice
     if full_needed:
         advice = {"console": "Android Developer Console",
@@ -407,6 +413,8 @@ def signing_findings(scan):
 
 def build(scan, certs, play_keys, as_of, countries, distribution, developer, devices, include_debug, rules):
     channels = (scan or {}).get("channels", {})
+    # play_keys: (package or None, sha256) pairs; a bare fingerprint applies to every package
+    play_keys = [k if isinstance(k, tuple) else (None, k) for k in (play_keys or [])]
     if distribution == "auto":
         distribution = distribution_from_scan(scan)
     if distribution == "unknown":
@@ -510,13 +518,20 @@ def build(scan, certs, play_keys, as_of, countries, distribution, developer, dev
             entry["gaps"].append("You ship on and outside Play. If the APKs outside Play are signed with a key other "
                                  "than Play's app signing key, register that key too (Play Console > Android developer "
                                  "verification > Add key). Users cannot update across different keys.")
-        if "F-Droid" in channels:
+        if "F-Droid" in channels and distribution != "play":
             entry["gaps"].append("F-Droid builds are usually signed with F-Droid's key unless the app uses "
                                  "reproducible builds that ship your signature. Download the APK F-Droid serves, run "
                                  "cert_fingerprint.py on it, and register that key (Google's open-source registration "
                                  "guide covers the adi-registration.properties proof).")
         for w in p.get("warnings", []):
             entry["gaps"].append(w)
+        if "debug" in (p.get("signing_configs") or []):
+            entry["gaps"].insert(0, "Shipped builds (%s) use the `debug` signing config in Gradle. A debug key is "
+                                 "different on every machine and must never be registered. Sign these builds with "
+                                 "your release key (or confirm your CI replaces the signing config) and register "
+                                 "that key." % ", ".join(entry["variants"]) if entry["variants"] else
+                                 "Shipped builds use the `debug` signing config in Gradle; sign them with a release "
+                                 "key and register that key.")
         for g in sign_gaps.get(name, []):
             entry["gaps"].insert(0, g)
         for k in to_register:
@@ -530,6 +545,11 @@ def build(scan, certs, play_keys, as_of, countries, distribution, developer, dev
         out["warnings"].append("%d key(s) have no package name (certificate files, or APKs whose manifest was not "
                                "read). They are listed under Unassigned keys; register each only under the package "
                                "names it signs." % len(out["unassigned_keys"]))
+    shipped = [e["package"] for e in out["packages"] if e["ships"] and e["package"]]
+    if len(shipped) > 1 and any(scope is None for scope, _ in play_keys):
+        out["warnings"].append("One --play-key was applied to all %d shipped packages, but each Play app has its own "
+                               "app signing key. Pass it as PACKAGE=SHA256 (for example --play-key %s=AB:CD:...) "
+                               "so each key is listed only under its own app." % (len(shipped), shipped[0]))
     out["warnings"] = sign_warnings + out["warnings"]
     out["notes"].extend(sign_notes)
     return out
@@ -631,7 +651,8 @@ def main(argv=None):
     p.add_argument("--artifact", action="append", default=[],
                    help="APK, AAB or certificate file to fingerprint directly (repeatable)")
     p.add_argument("--play-key", action="append", default=[],
-                   help="SHA-256 of the Play app signing key from Play Console (repeatable)")
+                   help="SHA-256 of the Play app signing key from Play Console (repeatable). Each Play app has its "
+                        "own key: write PACKAGE=SHA256 when the repo ships more than one package")
     p.add_argument("--as-of", default=datetime.date.today().isoformat(), help="Date YYYY-MM-DD (default today)")
     p.add_argument("--countries", default="BR,ID,SG,TH,US",
                    help="Comma-separated ISO country codes where users are (default BR,ID,SG,TH,US)")
@@ -647,7 +668,10 @@ def main(argv=None):
     args = p.parse_args(argv)
     try:
         as_of = parse_date(args.as_of)
-        play_keys = [norm_fp(k) for k in args.play_key]
+        play_keys = []
+        for k in args.play_key:
+            scope, _, fp = k.rpartition("=")
+            play_keys.append((scope.strip() or None, norm_fp(fp)))
     except ValueError as e:
         p.error(str(e))
     countries, country_warnings, country_errors = check_countries(
@@ -661,8 +685,10 @@ def main(argv=None):
         except (OSError, ValueError) as e:
             sys.stderr.write("checklist.py: error: %s\n" % e)
             return 1
-    if not scan and not args.certs and not args.artifact:
-        p.error("give --scan, --certs or --artifact")
+    if (not scan and not args.certs and not args.artifact and args.developer == "unknown"
+            and args.distribution == "auto"):
+        p.error("give --scan, --certs or --artifact, or at least --developer and --distribution for account and "
+                "deadline advice without a project")
     rules = load_rules()
     certs = load_cert_results(args.certs, args.artifact)
     result = build(scan, certs, play_keys, as_of, countries, args.distribution, args.developer, args.devices,
