@@ -465,3 +465,34 @@ class AcceptanceRegressions(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Round2Fixes(unittest.TestCase):
+    """Fixes from the second round of testing (2026-12-17)."""
+
+    def build(self, s, **kw):
+        args = dict(certs=[], play_keys=[], as_of=datetime.date(2026, 12, 17), countries=["BR", "US"],
+                    distribution="auto", developer="unknown", devices=None, include_debug=False,
+                    rules=cl.load_rules())
+        args.update(kw)
+        return cl.build(s, **args)
+
+    def test_release_signed_with_debug_config_is_a_gap(self):
+        p = pkg("com.acme.debugsigned")
+        p["signing_configs"] = ["debug"]
+        c = self.build(scan([p], {"Google Play": ["plugin"]}))
+        self.assertTrue(any("`debug` signing config" in g for g in c["packages"][0]["gaps"]))
+
+    def test_play_key_scoped_to_one_package(self):
+        s = scan([pkg("com.acme.one"), pkg("com.acme.two")], {"Google Play": ["plugin"]})
+        c = self.build(s, play_keys=[("com.acme.one", PLAY_KEY)])
+        keys = {e["package"]: [k["from"] for k in e["keys"]] for e in c["packages"]}
+        self.assertIn("--play-key", keys["com.acme.one"])
+        self.assertNotIn("--play-key", keys["com.acme.two"])
+        c = self.build(s, play_keys=[PLAY_KEY])
+        self.assertTrue(any("each Play app has its own" in w for w in c["warnings"]))
+
+    def test_play_only_drops_fdroid_gap(self):
+        s = scan([pkg("com.acme.fd")], {"F-Droid": ["metadata"]})
+        c = self.build(s, distribution="play")
+        self.assertFalse(any("F-Droid builds" in g for g in c["packages"][0]["gaps"]))

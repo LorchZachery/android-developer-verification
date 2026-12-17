@@ -5,7 +5,7 @@ license: MIT
 compatibility: Scripts need Python 3.9+ (standard library only). Web access is recommended to re-check Google's dates.
 metadata:
   author: Lorch Labs LLC
-  version: "1.0.0"
+  version: "1.0.1"
   homepage: https://github.com/LorchZachery/android-developer-verification
 ---
 
@@ -69,10 +69,13 @@ Use the APK users actually install. For Google Play with Play App Signing, the k
 
 ```bash
 python3 scripts/checklist.py --scan scan.json --certs certs.json --developer individual --devices 500 --countries BR,US,DE
-python3 scripts/checklist.py --scan scan.json --artifact app-release.apk --play-key AB:CD:...
+python3 scripts/checklist.py --scan scan.json --artifact app-release.apk --play-key com.acme.app=AB:CD:...
+python3 scripts/checklist.py --developer hobbyist --distribution outside --countries BR  # no repo: account and dates only
 ```
 
-It gives, per package name: which SHA-256 to register and why, gaps (no key yet, upload key only, F-Droid key, debug key, unresolved name, template `com.example` ids, shipped builds signed with a committed keystore whose password is committed too), and a ready Android Developer ID Status API command. It lists committed passwords by file, line and key name (never values). It also gives the console and account type (`--developer`, `--devices`; any public channel or more than 50 devices means full distribution), and enforcement status by country on the `--as-of` date (`--countries` takes ISO 3166-1 alpha-2 codes: GB, not UK). It warns when its data is more than 30 days old.
+Each Play app has its own app signing key, so write `--play-key PACKAGE=SHA256` when the repo ships more than one package name.
+
+It gives, per package name: which SHA-256 to register and why, gaps (no key yet, upload key only, F-Droid key, debug key or shipped builds using the Gradle `debug` signing config, unresolved name, template `com.example` ids, shipped builds signed with a committed keystore whose password is committed too), and a ready Android Developer ID Status API command. It lists committed passwords by file, line and key name (never values). It also gives the console and account type (`--developer`, `--devices`; any public channel or more than 50 devices means full distribution), and enforcement status by country on the `--as-of` date (`--countries` takes ISO 3166-1 alpha-2 codes: GB, not UK). It warns when its data is more than 30 days old.
 
 ### 4. Re-check the rules on the web
 
