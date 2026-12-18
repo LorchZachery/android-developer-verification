@@ -8,6 +8,14 @@ It works in Claude Code, Claude.ai, ChatGPT, Codex, Cursor, GitHub Copilot, Gemi
 
 > **Not legal advice, and not affiliated with Google.** Google changes these rules often. The skill cites Google's pages with dates and re-checks them on the web when it can.
 
+**Quick install** for Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI and other agents:
+
+```bash
+npx skills add LorchZachery/android-developer-verification
+```
+
+The Claude Code plugin, Claude.ai and ChatGPT steps are under [Install](#install).
+
 ## Questions it answers
 
 - What is **Android developer verification**, and does it apply to my app?
@@ -82,20 +90,20 @@ Debug-only package names (installed with ADB ...): `de.danoeh.antennapod.debug`
 
 ## Install
 
-### Claude Code
-
-```
-/plugin marketplace add LorchZachery/android-developer-verification
-/plugin install android-developer-verification@android-developer-verification
-```
-
-### Codex, Cursor, GitHub Copilot, Gemini CLI and other agents
+### Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI and other agents
 
 ```
 npx skills add LorchZachery/android-developer-verification
 ```
 
 This uses the open-source [`skills` CLI](https://github.com/vercel-labs/skills), which installs into the right folder for each supported agent.
+
+### Claude Code plugin
+
+```
+/plugin marketplace add LorchZachery/android-developer-verification
+/plugin install android-developer-verification@android-developer-verification
+```
 
 ### Claude.ai and ChatGPT
 
