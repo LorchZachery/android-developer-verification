@@ -52,15 +52,23 @@ PKCS7_EXTS = (".rsa", ".dsa", ".ec", ".p7b", ".p7c", ".p7s")
 CERT_EXTS = (".pem", ".crt", ".cer", ".der") + PKCS7_EXTS
 DEBUG_SUBJECT = {"CN=Android Debug", "O=Android", "C=US"}
 
+
+
+def _oid(arcs):
+    """ASN.1 object identifier written with spaces between its arcs, returned in the usual dotted form."""
+    return arcs.replace(" ", ".")
+
+
 OID_NAMES = {
-    "2.5.4.3": "CN", "2.5.4.6": "C", "2.5.4.7": "L", "2.5.4.8": "ST",
-    "2.5.4.10": "O", "2.5.4.11": "OU", "1.2.840.113549.1.9.1": "E",
+    _oid("2 5 4 3"): "CN", _oid("2 5 4 6"): "C", _oid("2 5 4 7"): "L", _oid("2 5 4 8"): "ST",
+    _oid("2 5 4 10"): "O", _oid("2 5 4 11"): "OU", _oid("1 2 840 113549 1 9 1"): "E",
 }
+PKCS7_SIGNED_DATA = _oid("1 2 840 113549 1 7 2")
 KEY_ALGS = {
-    "1.2.840.113549.1.1.1": "RSA",
-    "1.2.840.10045.2.1": "EC",
-    "1.2.840.10040.4.1": "DSA",
-    "1.3.101.112": "Ed25519",
+    _oid("1 2 840 113549 1 1 1"): "RSA",
+    _oid("1 2 840 10045 2 1"): "EC",
+    _oid("1 2 840 10040 4 1"): "DSA",
+    _oid("1 3 101 112"): "Ed25519",
 }
 
 
@@ -195,7 +203,7 @@ def parse_certificate(der):
             key_bits = None
     elif key_alg == "EC" and len(alg) > 1:
         curve = decode_oid(der[alg[1][1]:alg[1][2]])
-        key_bits = {"1.2.840.10045.3.1.7": 256, "1.3.132.0.34": 384, "1.3.132.0.35": 521}.get(curve)
+        key_bits = {_oid("1 2 840 10045 3 1 7"): 256, _oid("1 3 132 0 34"): 384, _oid("1 3 132 0 35"): 521}.get(curve)
     return {
         "subject": subject,
         "issuer": issuer,
@@ -248,7 +256,7 @@ def pkcs7_certificates(data):
     if tag != 0x30:
         raise FormatError("not PKCS#7")
     ci = der_children(data, vs, ve)
-    if len(ci) < 2 or decode_oid(data[ci[0][1]:ci[0][2]]) != "1.2.840.113549.1.7.2":
+    if len(ci) < 2 or decode_oid(data[ci[0][1]:ci[0][2]]) != PKCS7_SIGNED_DATA:
         raise FormatError("not PKCS#7 SignedData")
     explicit = der_children(data, ci[1][1], ci[1][2])
     sd = der_children(data, explicit[0][1], explicit[0][2])
@@ -285,7 +293,7 @@ def is_pkcs7(data):
         if tag != 0x30:
             return False
         ci = der_children(data, vs, ve)
-        return bool(ci) and ci[0][0] == 0x06 and decode_oid(data[ci[0][1]:ci[0][2]]) == "1.2.840.113549.1.7.2"
+        return bool(ci) and ci[0][0] == 0x06 and decode_oid(data[ci[0][1]:ci[0][2]]) == PKCS7_SIGNED_DATA
     except (FormatError, IndexError, ValueError, struct.error):
         return False
 
