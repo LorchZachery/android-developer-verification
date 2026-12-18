@@ -114,6 +114,21 @@ This uses the open-source [`skills` CLI](https://github.com/vercel-labs/skills),
 
 Menu names change often. If a step does not match what you see, check the [Claude help center](https://support.claude.com/en/articles/12512180-use-skills-in-claude) or the [OpenAI help center](https://help.openai.com/en/articles/20001066).
 
+### Remote MCP server: ChatGPT, Claude and other apps, nothing to install
+
+The same scripts also run as a free remote MCP server. No account, no sign-in:
+
+```text
+https://android-mcp.lorchlabs.com/mcp
+```
+
+- **ChatGPT**: open **Plugins**, choose **+**, then **Add custom MCP server**, paste the URL and pick **No authentication**.
+- **Claude**: **Customize > Connectors > Add custom connector**, paste the URL, choose **No sign-in**.
+- **Claude Code**: `claude mcp add --transport http android-developer-verification https://android-mcp.lorchlabs.com/mcp`
+- **Codex**: `codex mcp add android-developer-verification --url https://android-mcp.lorchlabs.com/mcp`
+
+Files are processed in memory and deleted when the tool finishes. Setup for VS Code, Cursor and other clients: [lorchlabs.com/mcp](https://lorchlabs.com/mcp).
+
 ### Manual
 
 Copy `skills/android-developer-verification` into your agent's skills folder:
