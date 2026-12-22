@@ -38,6 +38,7 @@ import shlex
 import struct
 import sys
 import zipfile
+import zlib
 
 APK_SIG_BLOCK_MAGIC = b"APK Sig Block 42"
 BLOCK_IDS = {
@@ -319,7 +320,7 @@ def v1_signatures(zf):
             try:
                 certs, signers = pkcs7_certificates(read_member(zf, name, MAX_SIGNATURE_FILE))
             except (FormatError, IndexError, ValueError, struct.error, zipfile.BadZipFile,
-                    NotImplementedError, RuntimeError, OSError, EOFError) as e:
+                    NotImplementedError, RuntimeError, OSError, EOFError, zlib.error) as e:
                 out.append({"file": name, "error": str(e), "certificates": []})
                 continue
             out.append({"file": name, "certificates": [c for i, c in enumerate(certs) if i in signers],
@@ -590,7 +591,8 @@ ZIP_READ_ERRORS = (zipfile.BadZipFile, zipfile.LargeZipFile, NotImplementedError
 def _open_zip(src):
     try:
         return zipfile.ZipFile(src)
-    except (zipfile.BadZipFile, zipfile.LargeZipFile, struct.error, ValueError, EOFError) as e:
+    except (zipfile.BadZipFile, zipfile.LargeZipFile, struct.error, ValueError, EOFError, zlib.error,
+            NotImplementedError, RuntimeError) as e:
         raise FormatError("not a readable ZIP/APK: %s" % e)
 
 
@@ -619,7 +621,7 @@ def inspect_apk(path, data=None):
     with fh:
         try:
             pairs = find_signing_block(fh)
-        except (FormatError, struct.error, ValueError, OSError) as e:
+        except (FormatError, struct.error, ValueError, OSError, zlib.error, NotImplementedError, RuntimeError) as e:
             pairs = {}
             result["warnings"].append("APK Signing Block unreadable: %s" % e)
         for bid, scheme in BLOCK_IDS.items():
@@ -947,4 +949,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdout, sys.stderr):  # Windows pipes default to cp1252, which can't print emoji
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())
