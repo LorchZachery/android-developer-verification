@@ -32,7 +32,7 @@ import sys
 
 SKIP_DIRS = {".git", "node_modules", "build", ".gradle", ".idea", "Pods", ".dart_tool", ".cxx", "dist",
              "out", ".expo", "intermediates", ".pub-cache", "__pycache__", ".venv", "venv", "DerivedData"}
-KEYSTORE_EXTS = (".jks", ".keystore", ".p12", ".pfx", ".bks")
+KEYSTORE_EXTS = (".jks", ".keystore", ".ks", ".p12", ".pfx", ".bks")
 GRADLE_EXTS = (".gradle", ".gradle.kts")
 SECRET_KEY_RE = re.compile(r"(?i)(pass(word)?|pwd|secret)")
 UNRESOLVED = None
@@ -440,6 +440,8 @@ def _interpolate(body, ctx):
         if c == "$":
             if body[i + 1:i + 2] == "{":
                 j = body.find("}", i)
+                if j < 0:
+                    return UNRESOLVED  # unclosed ${: never loop
                 inner = body[i + 2:j]
                 val = evaluate(inner, ctx)
                 if val is None:
@@ -626,8 +628,8 @@ def git_command(repo, *args):
 
 
 def git_tracked(repo):
-    if not os.path.isdir(os.path.join(repo, ".git")):
-        return None
+    """Paths (relative to `repo`) that git tracks, or None if `repo` is not inside a git work tree. Works for a
+    subfolder of a repo and for a worktree, where .git is a file or in a parent folder."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(GIT_SAFE_ENV)
     try:
@@ -676,9 +678,20 @@ class Module:
 
 
 def gradle_properties(repo, module_dir):
-    props = read_properties(os.path.join(repo, "gradle.properties"))
-    if module_dir != repo:
-        props.update(read_properties(os.path.join(module_dir, "gradle.properties")))
+    """gradle.properties from the repo root down to the module (android/gradle.properties in Flutter and
+    React Native projects sits between them); the nearer file wins."""
+    chain, d = [], os.path.abspath(module_dir)
+    top = os.path.abspath(repo)
+    while True:
+        chain.append(d)
+        if d == top or os.path.dirname(d) == d or not _inside(top, d):
+            break
+        d = os.path.dirname(d)
+    if top not in chain:
+        chain.append(top)
+    props = {}
+    for d in reversed(chain):
+        props.update(read_properties(os.path.join(d, "gradle.properties")))
     return props
 
 
@@ -1095,7 +1108,7 @@ def signing_config(repo, file, node, ctx):
     literal_values = set()
     for key in ("storePassword", "keyPassword"):
         if key in p:
-            v = evaluate(p[key][0], ctx) if classify_secret_source(p[key][0].strip()) == "literal" else None
+            v = evaluate(p[key][0], ctx) if secret_kind(p[key][0].strip(), ctx) == "literal" else None
             if v:
                 literal_values.add(v)
     if "storeFile" in p:
@@ -1132,7 +1145,7 @@ def signing_config(repo, file, node, ctx):
         if key not in p:
             continue
         raw = p[key][0].strip()
-        kind = classify_secret_source(raw)
+        kind = secret_kind(raw, ctx)
         out["passwords"][key] = kind
         if kind != "literal":
             body = LITERAL_DEFAULT.split(raw)[0]  # never collect a literal default
@@ -1166,6 +1179,13 @@ def _value_source(raw):
 
 LITERAL_DEFAULT = re.compile(r"""getOrDefault\(\s*["'][^"']+["']\s*,\s*["']|\?:\s*["']|getOrElse\(\s*["']"""
                              r"""|orElse\(\s*["']|getenv\(\s*["'][^"']+["']\s*,\s*["']""")
+
+
+def secret_kind(raw, ctx, depth=0):
+    """classify_secret_source, following a bare variable to the value it was given (def pw = "x"; storePassword pw)."""
+    if depth < 5 and re.fullmatch(r"[A-Za-z_]\w*", raw) and raw in getattr(ctx, "vars", {}):
+        return secret_kind(ctx.vars[raw].strip(), ctx, depth + 1)
+    return classify_secret_source(raw)
 
 
 def classify_secret_source(raw):
@@ -1786,4 +1806,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdout, sys.stderr):  # Windows pipes default to cp1252, which can't print emoji
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())

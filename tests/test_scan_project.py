@@ -1027,5 +1027,49 @@ class AcceptanceRegressions(Repo):
         self.assertNotIn("alias `?`", md)
 
 
+class KitReview(Repo):
+    """Kit ponytail review and audit, 2026-12-21."""
+
+    def test_20_git_tracked_in_subfolder(self):
+        import subprocess
+        if shutil.which("git") is None:
+            self.skipTest("git not installed")
+        self.write("mobile/app/build.gradle", "plugins { id 'com.android.application' }\n")
+        self.write("mobile/app/upload.jks", "x")
+        subprocess.run(["git", "-C", self.dir, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", self.dir, "add", "-A"], check=True)
+        tracked = sp.git_tracked(os.path.join(self.dir, "mobile"))
+        self.assertIn("app/upload.jks", tracked)
+        self.assertIsNone(sp.git_tracked(tempfile.mkdtemp()))
+
+    def test_21_password_through_variable_is_literal(self):
+        self.write("app/build.gradle", """
+            plugins { id 'com.android.application' }
+            def pw = "%s"
+            android {
+                defaultConfig { applicationId "com.leaky" }
+                signingConfigs { release { storeFile file("r.jks"); storePassword pw; keyAlias "a"; keyPassword pw } }
+            }
+        """ % SECRET)
+        sc = self.scan()["signing_configs"][0]
+        self.assertEqual(sc["passwords"], {"storePassword": "literal", "keyPassword": "literal"})
+        self.assertNotIn(SECRET, json.dumps(sc))
+
+    def test_37_android_gradle_properties(self):
+        self.write("android/gradle.properties", "APP_ID=com.from.props\n")
+        self.write("android/app/build.gradle", """
+            plugins { id 'com.android.application' }
+            android { defaultConfig { applicationId APP_ID } }
+        """)
+        self.assertIn("com.from.props", self.pkgs(self.scan()))
+
+    def test_38_unclosed_interpolation_does_not_hang(self):
+        ctx = sp.Ctx({}, {}, "build.gradle")
+        self.assertIsNone(sp._interpolate("com.x.${oops", ctx))
+
+    def test_39_ks_is_a_keystore(self):
+        self.assertTrue("upload.ks".endswith(sp.KEYSTORE_EXTS))
+
+
 if __name__ == "__main__":
     unittest.main()
