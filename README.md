@@ -4,6 +4,8 @@ An open-source agent skill that gets an Android app ready for **Android develope
 
 **[Android developer verification guide and FAQ on lorchlabs.com](https://lorchlabs.com/skills/android-developer-verification)**
 
+> **Part of the [Business Compliance Kit](https://github.com/LorchZachery/business-compliance-kit).** This skill also ships in the free kit with seven other small-business compliance skills: 1099 contractor sorting, AI hiring notices, California's right to a human, app store age laws, app launch review, California SaaS sales tax and debt collector call rules. Install all eight with `npx skills add LorchZachery/business-compliance-kit`, or connect ChatGPT and other MCP clients to `https://compliance-mcp.lorchlabs.com/mcp`. [Kit guide on lorchlabs.com](https://lorchlabs.com/skills/business-compliance-kit).
+
 It works in Claude Code, Claude.ai, ChatGPT, Codex, Cursor, GitHub Copilot, Gemini CLI and other agents that support [Agent Skills](https://agentskills.io). Its helper scripts are plain Python 3 with no dependencies, and they never read or print keystore passwords.
 
 > **Not legal advice, and not affiliated with Google.** Google changes these rules often. The skill cites Google's pages with dates and re-checks them on the web when it can.
